@@ -1,5 +1,7 @@
 # WAN Chat — 广域网聊天程序（Python / C++ / Java 三语言各自独立实现）
 
+[中文](README.md) | **English** ([README.en.md](README.en.md))
+
 一个基于 **Broker（消息中转服务器）** 架构的广域网聊天程序：
 客户端连入中心服务器（broker），消息由服务器转发给其他所有客户端。
 **三种语言各自实现一套完整的「客户端 + 服务器」**，共用同一份文本协议，**跨语言互通**
@@ -338,3 +340,7 @@ java   -> D:\神秘的项目\devkit\jdk-17.0.20.1+1\bin\java.exe
 
 C++ 编译（两种平台命令见上文，已生成 `cpp/*.exe`），
 Java 编译产物为 `java/*.class`。
+
+## License
+
+本仓库全部源代码开源，采用 [MIT License](LICENSE)。
