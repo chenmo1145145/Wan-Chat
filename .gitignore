@@ -1,0 +1,35 @@
+# 构建产物
+*.exe
+*.class
+*.dll
+*.pdb
+*.obj
+
+# 备份
+*.bak
+*~
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# 运行时数据与缓存
+installer/staging/
+installer/_download/
+tools/webview-data/
+control-panel/logs/*.log
+control-panel/logs/*.log.err
+
+# 已废弃方案
+control-panel/_deprecated_web/
+
+# 编辑器/系统
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# 测试临时文件
+tests/_test_upload.txt
