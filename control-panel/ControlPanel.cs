@@ -1,4 +1,4 @@
-﻿// Wan Chat 统一控制面板 —— Windows 原生版（C# / WPF / .NET Framework 4.8）
+// Wan Chat 统一控制面板 —— Windows 原生版（C# / WPF / .NET Framework 4.8）
 // 编译: csc /nologo /target:winexe /out:ControlPanel.exe /optimize+ /main:WanChatPanel.Program
 //       /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll
 //       /r:System.dll /r:System.Core.dll ControlPanel.cs
@@ -178,22 +178,46 @@ namespace WanChatPanel
             catch { return false; }
         }
 
-        // 读取日志增量：返回 (文本, 新offset)。UTF-8 优先，失败回退 GBK。
+        // 读取日志增量：返回 (文本, 新字节offset)。UTF-8 优先，失败回退 GBK。
+        // 用 FileShare.ReadWrite 打开，兼容本进程正在 Append 写的日志句柄。
         public Tuple<string, long> ReadLog(long offset, int limitChars)
         {
             string path = LogPath;
             if (!File.Exists(path)) return Tuple.Create("", 0L);
-            byte[] data;
-            try { data = File.ReadAllBytes(path); }
+            byte[] buf;
+            try
+            {
+                using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                {
+                    long total = fs.Length;
+                    if (offset >= total) return Tuple.Create("", total);
+                    fs.Seek(offset, SeekOrigin.Begin);
+                    long remain = total - offset;
+                    int cap = limitChars * 4;
+                    int want = (int)(remain < cap ? remain : cap);
+                    buf = new byte[want];
+                    int n = 0;
+                    while (n < want)
+                    {
+                        int r = fs.Read(buf, n, want - n);
+                        if (r <= 0) break;
+                        n += r;
+                    }
+                    if (n < want) Array.Resize(ref buf, n);
+                }
+            }
             catch { return Tuple.Create("", offset); }
+            if (buf.Length == 0) return Tuple.Create("", offset);
+            int cut = -1;
+            for (int i = buf.Length - 1; i >= 0; i--)
+            {
+                if (buf[i] == (byte)'\n') { cut = i + 1; break; }
+            }
+            if (cut < 0) cut = buf.Length;
             string text;
-            try { text = Encoding.UTF8.GetString(data); }
-            catch { text = Encoding.GetEncoding(936).GetString(data); }
-            if (offset >= text.Length) return Tuple.Create("", (long)text.Length);
-            string chunk = text.Substring((int)offset, Math.Min(limitChars * 4, text.Length - (int)offset));
-            int nl = chunk.IndexOf('\n');
-            if (nl > 0 && chunk.Length > limitChars) chunk = chunk.Substring(0, nl + 1);
-            return Tuple.Create(chunk, offset + chunk.Length);
+            try { text = Encoding.UTF8.GetString(buf, 0, cut); }
+            catch { text = Encoding.GetEncoding(936).GetString(buf, 0, cut); }
+            return Tuple.Create(text, offset + cut);
         }
     }
 
